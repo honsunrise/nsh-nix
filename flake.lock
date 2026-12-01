@@ -1,0 +1,44 @@
+{
+  "nodes": {
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1796020869,
+        "narHash": "sha256-jUnXp3BS27F5TjsJ9xoY1wd+FWLFX8XU2AI+4c2gSBo=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "7687e73ff4391c39d61e37f5628756e47bfb0cdf",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nsh-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796108083,
+        "narHash": "sha256-yt14+/x9XYowD7u2rPu+9ocEx7HI54wdI9livXtpXUk=",
+        "owner": "longbridge",
+        "repo": "nsh",
+        "rev": "bcb84f1549230af30e47270ccb745f35e81ef408",
+        "type": "github"
+      },
+      "original": {
+        "owner": "longbridge",
+        "repo": "nsh",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "nsh-src": "nsh-src"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
