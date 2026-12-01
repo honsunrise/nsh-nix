@@ -71,6 +71,8 @@ inputs:
 
 ### Update upstream `nsh`
 
+`flake.lock` is updated automatically once a day via GitHub Actions (`.github/workflows/update.yml`) whenever `longbridge/nsh` has new commits, or you can update manually:
+
 ```sh
 nix flake update nsh-src
 ```

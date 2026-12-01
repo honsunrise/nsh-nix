@@ -131,5 +131,7 @@
       overlays.default = final: _prev: {
         nsh = mkNsh final;
       };
+
+      formatter = forAllSystems (pkgs: pkgs.nixfmt);
     };
 }
