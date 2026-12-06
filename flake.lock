@@ -19,11 +19,11 @@
     "nsh-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796469094,
-        "narHash": "sha256-wyqHz+1r1A0yVNoJVZp70m+Pmo9Ri6dmjozwpexU/qk=",
+        "lastModified": 1796552403,
+        "narHash": "sha256-+CraVoSmzwwDx7JHK03omxQb0DBt5SBjs0MyviQDd/4=",
         "owner": "longbridge",
         "repo": "nsh",
-        "rev": "746bef7eceecbff0580c11aa2016d4d2b60f213e",
+        "rev": "05c702f3d9c4b8260e9c6d3a88d1371e4451c89d",
         "type": "github"
       },
       "original": {
