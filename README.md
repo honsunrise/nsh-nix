@@ -10,13 +10,19 @@ Unofficial Nix flake packaging the [Native Shell (`nsh`)](https://github.com/lon
 ### Run directly
 
 ```sh
+# Latest official release
 nix run github:honsunrise/nsh-nix -- --version
+
+# Development build from longbridge/nsh main
+nix run github:honsunrise/nsh-nix#nsh-dev -- --version
 ```
 
 ### Install into your profile
 
 ```sh
 nix profile add github:honsunrise/nsh-nix
+# Or the development build:
+nix profile add github:honsunrise/nsh-nix#nsh-dev
 ```
 
 ### Use with `devenv`
@@ -39,6 +45,7 @@ inputs:
 {
   packages = [
     inputs.nsh.packages.${pkgs.stdenv.hostPlatform.system}.default
+    # Or `.nsh-dev` for the latest commit on `longbridge/nsh` main
   ];
 }
 ```
@@ -49,12 +56,21 @@ Or via the overlay:
 { pkgs, inputs, ... }:
 {
   overlays = [ inputs.nsh.overlays.default ];
-  packages = [ pkgs.nsh ];
+  packages = [ pkgs.nsh ]; # or pkgs.nsh-dev
 }
 ```
 
 > [!NOTE]
 > When using `follows: nixpkgs`, make sure your `nixpkgs` input provides Rust >= 1.97 (required by `longbridge/nsh`).
+
+### Skip tests
+
+Both `nsh` and `nsh-dev` run `cargo test` by default (`doCheck = true`). To skip tests in downstream Nix expressions:
+
+```nix
+pkgs.nsh.override { doCheck = false; }
+# or: pkgs.nsh-dev.override { doCheck = false; }
+```
 
 ### Pin a specific upstream version or commit
 
@@ -66,22 +82,28 @@ inputs:
     url: github:honsunrise/nsh-nix
     inputs:
       nsh-src:
-        url: github:longbridge/nsh/v0.7.2
+        url: github:longbridge/nsh/v0.10.0
 ```
 
 ### Update upstream `nsh`
 
-`flake.lock` is updated automatically once a day via GitHub Actions (`.github/workflows/update.yml`) whenever `longbridge/nsh` has new commits, or you can update manually:
+GitHub Actions (`.github/workflows/update.yml`) runs hourly:
+
+- `nsh-src` (`nsh` / `default`) stays pinned to the latest official GitHub release tag of `longbridge/nsh` and only updates when a new release is published.
+- `nsh-dev-src` (`nsh-dev`) tracks `longbridge/nsh` `main` and updates hourly whenever new commits land.
+
+To update manually:
 
 ```sh
-nix flake update nsh-src
+nix flake update nsh-dev-src
 ```
 
 ## Outputs
 
-- `packages.<system>.default` / `packages.<system>.nsh` — builds and installs the `nsh` CLI binary (`x86_64-linux`, `aarch64-linux`, `aarch64-darwin`).
-- `apps.<system>.default` / `apps.<system>.nsh` — runnable app entry for `nix run`.
-- `overlays.default` — Nixpkgs overlay exposing `pkgs.nsh`.
+- `packages.<system>.default` / `packages.<system>.nsh` — latest official release of the `nsh` CLI binary (`x86_64-linux`, `aarch64-linux`, `aarch64-darwin`).
+- `packages.<system>.nsh-dev` — development build of the `nsh` CLI binary from `longbridge/nsh` `main` (`NSH_CHANNEL=nightly`).
+- `apps.<system>.default` / `apps.<system>.nsh` / `apps.<system>.nsh-dev` — runnable app entries for `nix run`.
+- `overlays.default` — Nixpkgs overlay exposing `pkgs.nsh` and `pkgs.nsh-dev`.
 
 ## Notes
 

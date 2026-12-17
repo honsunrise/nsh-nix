@@ -1,9 +1,9 @@
-name: Update flake.lock
+name: Update flake inputs
 
 on:
   schedule:
-    # Run daily at 03:00 UTC (11:00 UTC+8), after upstream's nightly window.
-    - cron: "0 3 * * *"
+    # Run hourly to track `longbridge/nsh` main for `nsh-dev` and latest official releases for `nsh`.
+    - cron: "0 * * * *"
   workflow_dispatch:
     inputs:
       update_nixpkgs:
@@ -33,9 +33,39 @@ jobs:
             experimental-features = nix-command flakes
             access-tokens = github.com=${{ github.token }}
 
-      - name: Update flake inputs
+      - name: Sync stable release tag for nsh-src
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          nix flake update nsh-src
+          latest_tag=$(gh api repos/longbridge/nsh/releases/latest --jq '.tag_name')
+          if [[ ! "$latest_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Unexpected release tag: $latest_tag" >&2
+            exit 1
+          fi
+
+          current_tag=$(sed -nE 's|^[[:space:]]*url = "github:longbridge/nsh/([^"]+)";|\1|p' flake.nix | head -n1)
+          if [[ -z "$current_tag" ]]; then
+            echo "Could not read current nsh-src release tag from flake.nix" >&2
+            exit 1
+          fi
+
+          echo "current_tag=$current_tag" >> "$GITHUB_OUTPUT"
+          echo "latest_tag=$latest_tag" >> "$GITHUB_OUTPUT"
+
+          if [[ "$current_tag" != "$latest_tag" ]]; then
+            echo "Updating stable nsh-src from $current_tag to $latest_tag"
+            sed -i -E "s|(url = \"github:longbridge/nsh/)[^\"]+(\";)|\1${latest_tag}\2|" flake.nix
+            nix flake update nsh-src
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Stable nsh-src already at $latest_tag"
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update nsh-dev-src and optional nixpkgs
+        run: |
+          nix flake update nsh-dev-src
           if [[ "${{ inputs.update_nixpkgs }}" == "true" ]]; then
             nix flake update nixpkgs
           fi
@@ -45,41 +75,59 @@ jobs:
           ok=$(nix eval --raw --impure --expr '
             let
               lock = builtins.fromJSON (builtins.readFile ./flake.lock);
-              nshSrc = builtins.fetchTree lock.nodes.${lock.nodes.root.inputs.nsh-src}.locked;
               np = import (builtins.fetchTree lock.nodes.${lock.nodes.root.inputs.nixpkgs}.locked) {
                 system = builtins.currentSystem;
               };
-              msrv = (builtins.fromTOML (builtins.readFile "${nshSrc}/Cargo.toml")).workspace.package.rust-version;
+              checkMsrv = inputName:
+                let
+                  src = builtins.fetchTree lock.nodes.${lock.nodes.root.inputs.${inputName}}.locked;
+                  msrv = (builtins.fromTOML (builtins.readFile "${src}/Cargo.toml")).workspace.package.rust-version;
+                in
+                np.lib.versionAtLeast np.rustc.version msrv;
             in
-            if np.lib.versionAtLeast np.rustc.version msrv then "1" else "0"
+            if (checkMsrv "nsh-src") && (checkMsrv "nsh-dev-src") then "1" else "0"
           ')
           if [[ "$ok" != "1" ]]; then
             echo "Pinned nixpkgs rustc is older than upstream MSRV; updating nixpkgs..."
             nix flake update nixpkgs
           fi
 
-      - name: Check for lockfile changes
+      - name: Check for flake changes
         id: diff
         run: |
-          if git diff --quiet flake.lock; then
+          if git diff --quiet flake.nix flake.lock; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Validate flake evaluation
+      - name: Validate flake formatting and evaluation
         if: steps.diff.outputs.changed == 'true'
         run: |
+          nix fmt -- --check flake.nix
           nix flake check --no-build --all-systems
 
-      - name: Commit and push updated flake.lock
+      - name: Commit and push updated flake files
         if: steps.diff.outputs.changed == 'true'
         run: |
-          version=$(nix eval --raw .#packages.x86_64-linux.nsh.version)
-          rev=$(jq -r '.nodes[.nodes.root.inputs["nsh-src"]].locked.rev[0:7]' flake.lock)
+          old_dev_rev=$(git show HEAD:flake.lock | jq -r '.nodes[.nodes.root.inputs["nsh-dev-src"]].locked.rev[0:7] // ""')
+          new_dev_rev=$(jq -r '.nodes[.nodes.root.inputs["nsh-dev-src"]].locked.rev[0:7]' flake.lock)
+          dev_version=$(nix eval --raw .#packages.x86_64-linux.nsh-dev.version)
+          stable_updated="${{ steps.release.outputs.updated }}"
+          latest_tag="${{ steps.release.outputs.latest_tag }}"
+
+          if [[ "$stable_updated" == "true" && "$old_dev_rev" != "$new_dev_rev" ]]; then
+            msg="Update nsh ${latest_tag} and nsh-dev ${dev_version}"
+          elif [[ "$stable_updated" == "true" ]]; then
+            msg="Update nsh ${latest_tag}"
+          elif [[ "$old_dev_rev" != "$new_dev_rev" ]]; then
+            msg="Update nsh-dev ${dev_version}"
+          else
+            msg="Update flake.lock (nixpkgs)"
+          fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add flake.lock
-          git commit -m "Update flake.lock (nsh ${version}, ${rev})"
+          git add flake.nix flake.lock
+          git commit -m "$msg"
           git push
