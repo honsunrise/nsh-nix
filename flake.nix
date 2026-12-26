@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     nsh-src = {
-      url = "github:longbridge/nsh/v0.11.0";
+      url = "github:longbridge/nsh/v0.11.1";
       flake = false;
     };
     nsh-dev-src = {

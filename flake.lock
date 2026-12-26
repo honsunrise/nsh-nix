@@ -19,11 +19,11 @@
     "nsh-dev-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1798258033,
-        "narHash": "sha256-vy/mqKVA7sjQTl7IoWIRuZwm+kvy3V58dHdm92rayFY=",
+        "lastModified": 1798283848,
+        "narHash": "sha256-LLsj4he9m3r/ZH7viudfEvOOemNoWZH+i+VjnDCZ3mQ=",
         "owner": "longbridge",
         "repo": "nsh",
-        "rev": "84839165ce80443a2f1f33e0882df76732ed91d4",
+        "rev": "5fccb27a751540533cd02b47b87464a74701fad2",
         "type": "github"
       },
       "original": {
@@ -35,16 +35,16 @@
     "nsh-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1798008725,
-        "narHash": "sha256-RrVLxvK/k+FRF3AtQuXu+J5fOoaGPrVN4kgyYKUzhaE=",
+        "lastModified": 1798260611,
+        "narHash": "sha256-rCCVkjWF8jNwOqn7g+SSOx49EC4mjx9pppV0O/pBkMw=",
         "owner": "longbridge",
         "repo": "nsh",
-        "rev": "02c8f4fbae450c705340178e1ce34e49a44961c8",
+        "rev": "9b9260cd8ce04e797729e424c6188f79715bce85",
         "type": "github"
       },
       "original": {
         "owner": "longbridge",
-        "ref": "v0.11.0",
+        "ref": "v0.11.1",
         "repo": "nsh",
         "type": "github"
       }
